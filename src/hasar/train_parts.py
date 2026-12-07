@@ -29,11 +29,17 @@ def train_parts(
     fraction: float = 1.0,
     project: Path = Path("runs"),
     workers: int = 2,
+    fliplr: float = 0.0,
+    name: str = "parts",
 ) -> Path:
     """Parça segmentasyon modelini eğitir ve en iyi ağırlık dosyasının (best.pt) yolunu döndürür.
 
     workers: veri yükleme süreci sayısı. Windows'ta her worker ~600 MB tutar ve
     doğrulama bunun iki katını açar; 8 worker 13,7 GB RAM'de çöktüğü için varsayılan 2.
+    fliplr: resmin yatay aynalanma olasılığı. Segmentasyonda aynalama sağ/sol sınıf
+    adlarını değiştirmediği için varsayılan 0 (Ultralytics'te 0,5). Kapatmak test
+    mask mAP50-95'i 0,534'ten 0,634'e çıkardı (docs/results/parts-baseline.md).
+    name: `project` altında açılacak çalışma klasörünün adı.
     """
     from ultralytics import YOLO  # ağır içe aktarma, yalnızca eğitimde gerekir
 
@@ -48,7 +54,8 @@ def train_parts(
         fraction=fraction,
         workers=workers,
         project=str(project),
-        name="parts",
+        name=name,
+        fliplr=fliplr,
     )
     return Path(model.trainer.best)
 
@@ -62,9 +69,19 @@ def main() -> None:
     parser.add_argument("--fraction", type=float, default=1.0)
     parser.add_argument("--project", type=Path, default=Path("runs"))
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--fliplr", type=float, default=0.0)
+    parser.add_argument("--name", default="parts")
     args = parser.parse_args()
     best = train_parts(
-        args.data, args.epochs, args.imgsz, args.device, args.fraction, args.project, args.workers
+        args.data,
+        args.epochs,
+        args.imgsz,
+        args.device,
+        args.fraction,
+        args.project,
+        args.workers,
+        args.fliplr,
+        args.name,
     )
     print(f"En iyi ağırlık: {best}")
 

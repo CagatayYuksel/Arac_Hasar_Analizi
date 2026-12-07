@@ -74,6 +74,39 @@ Tahminleri 8 test görüntüsü üzerinde çizdim, **3'ünü gözle inceledim** 
 
 **Hipotez (test edilmedi):** Ultralytics varsayılan olarak görüntüleri yatay çevirir (`fliplr=0,5`). Çevirme "sol" bir parçayı "sağ" görünüme sokar ama etiket aynı kalır; bu, sol/sağ sınıflarını birbirine karıştırabilir. Doğrulamak için `fliplr=0` ile yeniden eğitip karşılaştırmak gerekir.
 
+## Deney: aynalamasız eğitim (`fliplr=0`), 2026-12-07
+
+Yukarıdaki hipotezi sınamak için model aynı veri ve ayarlarla, yalnızca `fliplr=0` yapılarak yeniden eğitildi (50 epoch). Ağırlık: `runs/parts-fliplr0-r2/weights/best.pt`.
+
+```
+python -m hasar.train_parts --fliplr 0 --name parts-fliplr0-r2
+```
+
+Bu deneyden sonra `fliplr=0` eğitim kodunda varsayılan yapıldı. İlk modeli yeniden üretmek için `--fliplr 0.5` verin.
+
+| Test seti (maske) | İlk model | Aynalamasız | Fark |
+|---|---|---|---|
+| mAP50 | 0,700 | **0,847** | +0,148 |
+| mAP50-95 | 0,534 | **0,634** | +0,100 |
+| Sağ/sol içeren 10 sınıfın mAP50-95 ortalaması | 0,409 | **0,648** | +0,239 |
+| Diğer 12 sınıfın ortalaması (`object` hariç) | 0,683 | 0,676 | -0,007 |
+
+**Sonuç: hipotez destekleniyor.** Kazancın tamamı sağ/sol sınıflarından geliyor (10 sınıfın 10'u yükseldi); diğer sınıflar neredeyse aynı. Ultralytics kaynak kodu da bunu doğruluyor: segmentasyonda yatay aynalama sınıf adlarını değiştirmiyor.
+
+| Sınıf | İlk | Aynalamasız |
+|---|---|---|
+| front_left_door | 0,445 | 0,776 |
+| back_left_light | 0,331 | 0,630 |
+| back_left_door | 0,473 | 0,754 |
+| back_right_light | 0,282 | 0,557 |
+| left_mirror | 0,332 | 0,552 |
+| right_mirror | 0,347 | 0,483 |
+| wheel | 0,315 | 0,330 |
+
+`wheel` değişmedi; sorunu aynalama değil. `tailgate` 0,717 → 0,648 düştü; nedeni incelenmedi.
+
+Not: İlk deneme 5. epoch'tan sonra `cuDNN error: CUDNN_STATUS_EXECUTION_FAILED_CUDART` ile çöktü. Aynı ayarlarla yeniden başlatılan eğitim sorunsuz bitti; çökmenin nedeni bulunamadı.
+
 ## Sınırlamalar
 
 - **Val/test'te artırılmış kopyalar var.** Roboflow aynı kaynaktan döndürülmüş/kırpılmış kopyalar üretmiş. Kaynak bazında bölündüğü için sızıntı yok, ama gerçek telefon fotoğraflarındaki başarı büyük ihtimalle bu sayıdan düşük olur. Gerçek ölçüm için aşama 4'te kendi çekimlerinle araç bazlı bir test seti gerekiyor.
