@@ -25,26 +25,6 @@ def test_resolve_data_yaml_makes_path_absolute(tmp_path):
     assert "path: ../data/x" in original.read_text(encoding="utf-8")  # orijinal değişmedi
 
 
-@pytest.fixture
-def train_kwargs(tmp_path, monkeypatch):
-    """Eğiticiye giden ayarları yakalar.
-
-    Gerçek eğitim dakikalar sürdüğü için yalnızca YOLO sınıfı sahtesiyle değiştirilir.
-    """
-    received = {}
-
-    class FakeYOLO:
-        def __init__(self, weights):
-            pass
-
-        def train(self, **kwargs):
-            received.update(kwargs)
-            self.trainer = type("Trainer", (), {"best": tmp_path / "best.pt"})()
-
-    monkeypatch.setattr("ultralytics.YOLO", FakeYOLO)
-    return received
-
-
 def test_train_parts_disables_horizontal_flip_by_default(tmp_path, train_kwargs):
     # Aynalama sağ/sol sınıf adlarını değiştirmediği için bu veri setinde kapalı olmalı.
     train_parts(REPO_ROOT / "configs" / "parts.yaml", project=tmp_path)

@@ -8,7 +8,7 @@ import json
 import random
 from pathlib import Path
 
-from hasar.evaluate_parts import evaluate_parts, weakest_classes
+from hasar.evaluate_parts import evaluate_parts, split_image_dir, weakest_classes
 
 
 def main() -> None:
@@ -35,8 +35,7 @@ def main() -> None:
 
     from ultralytics import YOLO
 
-    images = sorted((args.data.parent.parent / "data" / "carparts-seg-resplit" / "images"
-                     / args.split).glob("*.jpg"))
+    images = sorted(split_image_dir(args.data, args.split).glob("*.jpg"))
     random.Random(0).shuffle(images)
     model = YOLO(str(args.weights))
     model.predict(

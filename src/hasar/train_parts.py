@@ -31,6 +31,8 @@ def train_parts(
     workers: int = 2,
     fliplr: float = 0.0,
     name: str = "parts",
+    weights: str = "yolo11n-seg.pt",
+    batch: int = 16,
 ) -> Path:
     """Parça segmentasyon modelini eğitir ve en iyi ağırlık dosyasının (best.pt) yolunu döndürür.
 
@@ -45,7 +47,7 @@ def train_parts(
 
     project = Path(project).resolve()
     resolved = resolve_data_yaml(data_yaml, project / "_resolved")
-    model = YOLO("yolo11n-seg.pt")
+    model = YOLO(weights)
     model.train(
         data=str(resolved),
         epochs=epochs,
@@ -56,6 +58,7 @@ def train_parts(
         project=str(project),
         name=name,
         fliplr=fliplr,
+        batch=batch,
     )
     return Path(model.trainer.best)
 

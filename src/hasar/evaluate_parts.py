@@ -1,6 +1,15 @@
 from pathlib import Path
 
+import yaml
+
 from hasar.train_parts import resolve_data_yaml
+
+
+def split_image_dir(data_yaml: Path, split: str) -> Path:
+    """Veri ayar dosyasındaki bir bölümün görüntü klasörünü mutlak yol olarak verir."""
+    data_yaml = Path(data_yaml)
+    config = yaml.safe_load(data_yaml.read_text(encoding="utf-8"))
+    return (data_yaml.parent / config["path"] / config[split]).resolve()
 
 
 def weakest_classes(per_class: dict[str, float], k: int = 5) -> list[tuple[str, float]]:

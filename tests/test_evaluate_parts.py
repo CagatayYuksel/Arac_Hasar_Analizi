@@ -1,4 +1,11 @@
-from hasar.evaluate_parts import weakest_classes
+from hasar.evaluate_parts import split_image_dir, weakest_classes
+
+
+def test_split_image_dir_resolves_relative_to_yaml(tmp_path):
+    config = tmp_path / "configs" / "d.yaml"
+    config.parent.mkdir()
+    config.write_text("path: ../data/x\ntest: images/test\n", encoding="utf-8")
+    assert split_image_dir(config, "test") == (tmp_path / "data" / "x" / "images" / "test").resolve()
 
 
 def test_weakest_classes_sorted():
