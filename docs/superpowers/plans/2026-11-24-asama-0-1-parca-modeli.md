@@ -23,7 +23,7 @@
 2. Etiket dosyası boş (görüntüde hiç parça yok): hata değil, "boş etiket" olarak sayılmalı.
 3. Etiket dosyası eksik olan görüntü: rapor edilmeli, sessizce atlanmamalı.
 4. Sınıf kimliği (class id) tanımlı sınıf sayısının dışında: rapor edilmeli.
-5. Aynı dosya adı hem train hem val'de: sızıntı olarak rapor edilmeli.
+5. Aynı kaynak fotoğrafın (`.rf.` öncesi ad) farklı kopyaları farklı bölümlerde: sızıntı olarak rapor edilmeli.
 
 ---
 
@@ -61,21 +61,46 @@ def test_check_environment_keys():
 
 **Interfaces:**
 - Produces: `DatasetReport` (dataclass: `images: dict[str, int]`, `missing_labels: list[str]`, `empty_labels: int`, `bad_class_ids: list[str]`, `cross_split_duplicates: list[str]`) ve `verify_yolo_dataset(root: Path, num_classes: int) -> DatasetReport`.
-- Veri düzeni (Ultralytics standardı): `root/{train,valid,test}/images/*.jpg` ve `root/{train,valid,test}/labels/*.txt`.
+- Veri düzeni (gerçek Carparts-seg düzeni, indirmeden doğrulandı): `root/images/{train,val,test}/*.jpg` ve `root/labels/{train,val,test}/*.txt`. Dosya adları Roboflow biçimindedir: `car10_jpg.rf.<rastgele>.jpg`; `.rf.` öncesi kısım **kaynak fotoğraf kimliğidir** (aynı kaynaktan birden çok artırılmış kopya vardır).
+- Kaynak kimliği: `source_id(filename: str) -> str` (`"car10_jpg.rf.abc.jpg"` → `"car10_jpg"`; `.rf.` içermeyen adda uzantısız ad döner).
 
 - [ ] **Step 1: Veri setini indir.** Ultralytics `datasets_dir` ayarını proje içindeki `data/` klasörüne yönlendir ve Carparts-seg'i indir (`docs.ultralytics.com/datasets/segment/carparts-seg`). Lisansını okuyup `docs/data-licenses.md`'ye yaz (kaynak, lisans, ticari kullanım durumu).
 - [ ] **Step 2: Başarısız testleri yaz** (geçici klasörde (`tmp_path`) minik sahte veri seti kur). Her biri için bir test:
-  - `test_counts_images_per_split`: 2 train, 1 valid görüntü → `report.images == {"train": 2, "valid": 1}`
+  - `test_source_id`: `source_id("car10_jpg.rf.abc.jpg") == "car10_jpg"` ve `source_id("plain.jpg") == "plain"`
+  - `test_counts_images_per_split`: 2 train, 1 val görüntü → `report.images == {"train": 2, "val": 1}`
   - `test_missing_label_reported`: etiketsiz görüntü → dosya adı `missing_labels` içinde
   - `test_empty_label_counted_not_error`: boş `.txt` → `empty_labels == 1`, `missing_labels == []`
   - `test_bad_class_id_reported`: `num_classes=3` iken `7 0.1 0.1 ...` satırı → dosya adı `bad_class_ids` içinde
-  - `test_cross_split_duplicate_reported`: aynı dosya adı train ve valid'de → `cross_split_duplicates` içinde
+  - `test_cross_split_duplicate_reported`: `car10_jpg.rf.aaa.jpg` train'de, `car10_jpg.rf.bbb.jpg` val'de (farklı dosya adı, aynı kaynak) → `cross_split_duplicates == ["car10_jpg"]`
   - `test_path_with_spaces`: `tmp_path / "Arac Hasar Analizi"` altında kurulan veri seti hatasız çalışır
 - [ ] **Step 3:** `pytest tests/test_verify_dataset.py -v`. Beklenen: hepsi FAIL.
-- [ ] **Step 4:** `verify_yolo_dataset` fonksiyonunu yaz. Her etiket satırının ilk sayısı sınıf kimliğidir. Çift kayıt kontrolü dosya adının (uzantısız) bölümler arasında tekrarına bakar.
+- [ ] **Step 4:** `verify_yolo_dataset` fonksiyonunu yaz. Her etiket satırının ilk sayısı sınıf kimliğidir. Çift kayıt kontrolü `source_id` değerinin birden çok bölümde görünmesine bakar (`cross_split_duplicates` kaynak kimliklerini listeler).
 - [ ] **Step 5:** `pytest tests/test_verify_dataset.py -v`. Beklenen: hepsi PASS.
-- [ ] **Step 6:** Fonksiyonu gerçek veri üzerinde çalıştır (`num_classes=23`). Raporu oku, bulduğun sorunları bana göster. Sızıntı çıkarsa birlikte karar veririz.
+- [ ] **Step 6:** Fonksiyonu gerçek veri üzerinde çalıştır (`num_classes=23`). Raporu oku, bulduğun sorunları bana göster. Ölçüm: val'deki 295 kaynağın 290'ı, test'teki 229 kaynağın 223'ü train'de de var; bu yüzden orijinal bölünme kullanılamaz, Task 2b'ye geç.
 - [ ] **Step 7: Commit:** `git add . && git commit -m "feat: yolo veri seti doğrulama"`
+
+### Task 2b: Kaynağa göre yeniden bölme (sızıntıyı gider)
+
+**Files:**
+- Create: `src/hasar/data/resplit.py`
+- Test: `tests/test_resplit.py`
+
+**Interfaces:**
+- Consumes: Task 2'nin `source_id` ve veri düzeni (`root/images/{train,val,test}`, `root/labels/{train,val,test}`).
+- Produces: `resplit_by_source(src_root: Path, dst_root: Path, ratios: tuple[float, float, float] = (0.7, 0.15, 0.15), seed: int = 42) -> dict[str, int]` — bütün bölümlerdeki görüntü+etiket çiftlerini birleştirir, **kaynak kimliğine göre gruplayıp** her grubu tek bir bölüme koyar, `dst_root` altında aynı düzeni yazar; bölüm adı → görüntü sayısı döndürür.
+
+- [ ] **Step 1: Başarısız testleri yaz** (`tmp_path` içinde sahte veri seti: 10 kaynak × 3 kopya):
+  - `test_no_source_in_two_splits`: sonuç klasöründe `verify_yolo_dataset(...).cross_split_duplicates == []`
+  - `test_all_pairs_preserved`: bölüm sayılarının toplamı 30; her görüntünün etiketi yanında
+  - `test_deterministic_with_seed`: aynı `seed` iki çalıştırmada aynı bölüm içeriği
+  - `test_ratios_approximate`: `ratios=(0.7, 0.15, 0.15)` iken train grup sayısı 7 (10 kaynak)
+- [ ] **Step 2:** `pytest tests/test_resplit.py -v`. Beklenen: FAIL.
+- [ ] **Step 3:** `resplit_by_source` fonksiyonunu yaz. Gruplar `random.Random(seed)` ile karıştırılıp oranlara göre bölünür; dosyalar kopyalanır (orijinal veri değişmez). Benim kararım: val/test'e giren grupların bütün kopyaları girer, sadeleştirme yapılmaz.
+- [ ] **Step 4:** `pytest tests/test_resplit.py -v`. Beklenen: PASS.
+- [ ] **Step 5:** Gerçek veride çalıştır: çıktı `data/carparts-seg-resplit`. Task 2'nin doğrulamasını bu klasörde çalıştır; `cross_split_duplicates` boş olmalı. Bölüm sayılarını bana yaz. Sonraki görevlerdeki `configs/parts.yaml` bu yeni klasörü gösterecek.
+- [ ] **Step 6: Commit:** `git add . && git commit -m "feat: kaynağa göre yeniden bölme (veri sızıntısı giderildi)"`
+
+Not: Aynı fiziksel aracın farklı kaynak fotoğrafları (`car10`, `car11`) yine farklı bölümlere düşebilir; bunu bu veriden ayıramayız. Temiz bir test için kendi toplayacağımız verilerle (aşama 4) aracı bazlı bir test seti kuracağız.
 
 ### Task 3: Veri keşfi (sınıf dağılımı ve görsel inceleme)
 

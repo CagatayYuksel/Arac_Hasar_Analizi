@@ -1,6 +1,7 @@
 .venv/
-data/
+/data/
 runs/
 *.pt
 __pycache__/
 *.egg-info/
+docs/ders-notlari.pdf
