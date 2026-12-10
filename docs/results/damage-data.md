@@ -2,7 +2,7 @@
 
 Tarih: 2026-12-10 · Plan: `docs/superpowers/plans/2026-12-08-asama-2-hasar-modeli.md` (Görev 5)
 
-Lisans: yalnızca araştırma (`docs/data-licenses.md`). Dosyayı (`CarDD_release.zip`) kullanıcı indirdi; izin formunun gönderildiği teyit edilmedi.
+Lisans: yalnızca araştırma (`docs/data-licenses.md`). Dosyayı (`CarDD_release.zip`) kullanıcı indirdi; izin formu gönderildi ve kabul edildi (kullanıcı bildirimi, 2026-12-10).
 
 ## Dönüştürme
 

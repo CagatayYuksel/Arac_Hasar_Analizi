@@ -11,6 +11,7 @@
 | Ticari kullanım | **Ayrıca izin gerekir.** Ticari sistemi bu veriyle test etmek de ticari kullanım sayılıyor |
 | Dağıtım | Verinin tamamı ya da bir kısmı izinsiz üçüncü kişilere verilemez |
 | Eğitilmiş model ağırlıkları | Şartlarda **söz edilmiyor**. Yazılı izin olmadan ürüne konmayacak |
+| İzin durumu | Form gönderildi ve **kabul edildi** (kullanıcının 2026-12-10'daki bildirimi). Onay e-postası saklanmalı. İzin araştırma kullanımını kapsar, ticari kullanımı değil |
 
 Atıf: Wang, X., Li, W., Wu, Z. "CarDD: A New Dataset for Vision-Based Car Damage Detection", IEEE T-ITS 24(7), 7202-7214, 2023. doi:10.1109/TITS.2023.3258480
 
